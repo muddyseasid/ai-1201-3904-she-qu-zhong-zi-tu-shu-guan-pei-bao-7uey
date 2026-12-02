@@ -19,6 +19,30 @@ class TestEntryPoint(Base):
         self.assertNotIn('private', [item['key'] for item in result['decision']['items']])
         self.assertTrue(result['previous']['items'])
 
+    def test_over_capacity_batch_is_eliminated_before_basket_ranking(self):
+        self.desk.catalog.promote(REGISTRY)
+        over = QUERY | {'facets': {'qty': '29'}, 'request_id': 'over-capacity'}
+        outcome = self.desk.find(over)
+        self.assertEqual(outcome['filtered'].get('GARDEN_GROUP_SHARE_LIMIT'), 1)
+        self.assertNotIn('first', [item['key'] for item in outcome['items']])
+
+    def test_repack_day_publishes_new_epoch_and_does_not_reuse_old_ranking(self):
+        first_publish = self.desk.catalog.promote(REGISTRY)
+        self.assertEqual(first_publish['epoch'], 1)
+        before = self.desk.find(QUERY)
+        # A same-condition retry inside the active epoch replays the stored decision.
+        self.assertEqual(self.desk.find(QUERY), before)
+        repacked = REGISTRY['records'][0] | {'revision': 2, 'packed_day_unused': True}
+        repacked['attributes'] = dict(repacked['attributes'], packed_day=0)
+        second = self.desk.catalog.promote(
+            {'expected_epoch': 1, 'records': [repacked]})
+        self.assertGreater(second['epoch'], 1)
+        after = self.desk.find(QUERY)
+        self.assertEqual(after['epoch'], second['epoch'])
+        self.assertNotEqual(after['epoch'], before['epoch'])
+        self.assertEqual([item['key'] for item in after['items']],
+                         [item['key'] for item in before['items']])
+
     def test_http_same_state_then_reopen(self):
         with Server(('127.0.0.1', 0), self.home) as server:
             runner = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': .02})

@@ -11,8 +11,7 @@
 | M2 garden_facets | 按字典改写查询，分面路径可按祖先筛选，同字段并集跨字段交集 | `POST /recommend-seed` | `src/seedround/garden_facets/contracts.py` `src/seedround/garden_facets/field_index.py` `src/seedround/garden_facets/service.py` | `tests/test_garden_facets.py` |
 | M3 sowing_proximity | 按半衰期折算观测信号，近期开场作小幅时效加成 | `POST /recommend-seed` | `src/seedround/sowing_proximity/contracts.py` `src/seedround/sowing_proximity/freshness.py` `src/seedround/sowing_proximity/service.py` | `tests/test_sowing_proximity.py` |
 | M4 kit_check | 逐项校验配包件的有效期、总件数、必备项与禁止项 | `POST /recommend-seed` | `src/seedround/kit_check/contracts.py` `src/seedround/kit_check/kit.py` `src/seedround/kit_check/service.py` | `tests/test_kit_check.py` |
-| M5 variety_basket | 按相关性、覆盖和截止时点重排，候选上限按品类约束 | `POST /recommend-seed` | `src/seedround/variety_basket/contracts.py` `src/seedround/variety_basket/mix.py` `src/seedround/variety_basket/service.py` | `tests/test_variety_basket.py` |
-| M6 loan_manifest | 记录决定与后续结果，按窗口查阅去重后的观测 | `GET /activity` | `src/seedround/loan_manifest/contracts.py`  `src/seedround/loan_manifest/service.py` | `tests/test_loan_manifest.py` |
+| M5 variety_basket | 按相关性、覆盖和截止时点重排，候选上限按品类约束 | `POST /recommend-seed` | `src/seedround/variety_basket/contracts.py` `src/seedround/variety_basket/mix.py` `src/seedround/variety_basket/service.py` | `tests/test_variety_basket.py` || M6 loan_manifest | 记录决定与后续结果，按窗口查阅去重后的观测 | `GET /activity` | `src/seedround/loan_manifest/contracts.py`  `src/seedround/loan_manifest/service.py` | `tests/test_loan_manifest.py` |
 | M7 growing_calendar | 参考地温、仓储周期和借用份额核对种袋可领性 | `POST /recommend-seed` | `src/seedround/growing_calendar/contracts.py` `src/seedround/growing_calendar/growing_calendar_rules.py` | `tests/test_growing_calendar.py` |
 
 ## 边界回归
@@ -26,5 +25,10 @@
 | TRAP-43 | 空查询无候选也有确定结果 | `src/seedround/garden_facets/service.py` | `tests/test_garden_facets.py::TestRetrieval::test_empty_request_distinct_from_dirty_row` |
 | TRAP-53 | 加入其他候选不改变已存在候选的信号 | `src/seedround/sowing_proximity/service.py` | `tests/test_sowing_proximity.py::TestSignal::test_candidate_invariance_in_mixed_batch` `tests/test_garden_facets.py::TestRetrieval::test_facet_mask_isolates_scores` |
 | TRAP-54 | 修改字典后下游不复用上一份索引 | `src/seedround/garden_facets/service.py` | `tests/test_garden_facets.py::TestRetrieval::test_upstream_dictionary_replacement` |
+| TRAP-61 | 保底科属位把缺地温批次带到前排 | `src/seedround/variety_basket/mix.py` | `tests/test_variety_basket.py::TestSelection::test_reserved_seat_prefers_soil_verified_lot` |
+| TRAP-62 | 只看有效期、忽略复检与开播的更紧期限 | `src/seedround/variety_basket/mix.py` | `tests/test_variety_basket.py::TestSelection::test_tightest_of_validity_retest_and_sowing_sets_order` |
+| TRAP-63 | 场景标签被误判为同科属重复 | `src/seedround/variety_basket/mix.py` | `tests/test_variety_basket.py::TestSelection::test_scene_tag_does_not_count_as_same_family_redundancy` |
+| TRAP-64 | 停办预留科属后旧留位仍然生效 | `src/seedround/variety_basket/mix.py` | `tests/test_variety_basket.py::TestSelection::test_dropping_reserved_family_retires_old_seat_immediately` |
+| TRAP-65 | 改打包日后沿用旧排位/旧代际结果 | `src/seedround/flow.py` | `tests/test_integration.py::TestEntryPoint::test_repack_day_publishes_new_epoch_and_does_not_reuse_old_ranking` |
 
 发布安装同一个版本的索引、信号、限制与排序策略。服务以一次读取获得内容和实时限制，每张回执记录使用的版本与激活代际。
